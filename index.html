@@ -39,12 +39,12 @@ dialog{width:min(700px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflo
 .k-atk{color:#f2a65e}.k-atk.mag{color:#b7a8ff}.k-def{color:#8fc0ec}.k-shield{color:#f3d27a}.k-hp{color:#ff6f7f}.k-mp{color:#5fb0ff}.k-hit{color:#ffd76b}.k-evade{color:#7fe3c4}.k-move{color:#cfd9e4}.k-rest{color:#bfa9ff}.k-prep{color:#e9bc77}.k-skill{color:#ffe08a}.k-range{color:#cfd9e4}.k-unit{color:#cfd9e4}
 .iv.cost{background:#173451;border:1px solid #3d6f9e;border-radius:9px;padding:0 4px 0 2px}
 .tier{display:inline-block;min-width:1.5em;padding:0 4px;margin-right:3px;border-radius:4px;background:#6b5332;color:#ffe2b0;font-size:.78em;font-weight:800;text-align:center;vertical-align:.08em}
-.card .tico{display:flex;gap:1px;font-size:20px;line-height:1.05}.card .tico .ico{width:1em;height:1em;vertical-align:0}.card .cstats{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;font-size:11px}
+.card .tico{display:flex;gap:1px;font-size:20px;line-height:1.05}.card .ctag{color:#f6d69b;font-weight:700;letter-spacing:0;line-height:1.15;font-size:11px;text-align:center}.ttag{color:#f6d69b;font-weight:800;margin-right:2px}.card .tico .ico{width:1em;height:1em;vertical-align:0}.card .cstats{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;font-size:11px}
 .card[data-type=atk] .tico{color:#f2a65e}.card[data-type=def] .tico{color:#8fc0ec}.card[data-type=evade] .tico{color:#7fe3c4}.card[data-type=skill] .tico{color:#ffe08a}.card[data-type=rest] .tico{color:#bfa9ff}.card[data-type=move] .tico{color:#cfd9e4}.card[data-type=prep] .tico{color:#e9bc77}
 .card .iv b,.market-card .iv b{font-size:inherit;color:#fff;line-height:1}
 .team small .iv{margin:0 2px}.meters .iv{margin:0 1px}.market-card .mstats{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:15px}.choice .iv{font-size:13px}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}.legend div{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#18212d;border:1px solid #364557;border-radius:7px;font-size:13px}.legend .iv{font-size:19px;min-width:2.2em}
-@media(max-width:620px){.card .tico{font-size:16px}.card .cstats{font-size:10px}.meters .iv{margin:0}.team small .iv{margin:0 1px}.market-card .mstats{font-size:14px}}
+@media(max-width:620px){.card .ctag{font-size:9.5px;letter-spacing:-.04em}.card .tico{font-size:16px}.card .cstats{font-size:10px}.meters .iv{margin:0}.team small .iv{margin:0 1px}.market-card .mstats{font-size:14px}}
 </style>
 </head>
 <body>
@@ -65,7 +65,7 @@ dialog{width:min(700px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflo
 </defs></svg>
 <main class="shell">
   <header class="mast"><h1 class="title">東方西方 <span class="edition">T1G-rules 六屬性×市場試玩</span></h1><nav class="top-actions" aria-label="對局選單">
-    <button id="setup">自由對局／配點</button><button id="fixture">兩輪驗例</button><button id="scenarios">殘局驗收</button><button id="rules">玩法與差異</button><button id="icon-help" aria-label="圖示說明" title="圖示說明">ⓘ 圖示</button>
+    <button id="play-mode" class="primary">👤 單人對電腦</button><button id="setup">自由對局／配點</button><button id="fixture">兩輪驗例</button><button id="scenarios">殘局驗收</button><button id="rules">玩法與差異</button><button id="icon-help" aria-label="圖示說明" title="圖示說明">ⓘ 圖示</button>
   </nav></header>
   <section class="score" id="score" aria-label="戰況"></section>
   <section class="order" aria-label="先攻軌"><div class="order-head"><strong>先攻軌</strong><span id="order-note"></span></div><div class="track" id="track"></div></section>
@@ -273,6 +273,9 @@ const growthOffers = Array.from({length:3},(_,index)=>growthBranches.map(branch=
 const tierOf = card => card.growth?.tier||0;
 const growthName = offer => offer.tier+' 階 '+offer.title;
 const cardName = card => card.growth?growthName(card.growth):names[card.type];
+const baseTypeNames = {atk:'普通攻擊',def:'防禦',evade:'閃避',skill:'技能',rest:'休息',move:'移動',prep:'準備',ward:'防禦／閃避',march:'移動／準備'};
+const typeTag = type => '〔'+(baseTypeNames[type]||names[type])+'〕';
+const typeTagHtml = type => '<span class="ttag">'+typeTag(type)+'</span>';
 // ── 純呈現：圖示＋數字（不改任何規則／數值，只把顯示字串換成圖示，aria-label／title 保留完整文字）──
 const iconLabels = {atk:'攻擊／傷害',def:'防禦／減傷',shield:'護盾',hp:'HP 生命',mp:'MP 魔力',hit:'命中',evade:'閃避',move:'移動',rest:'休息',prep:'準備',skill:'技能',range:'射程',unit:'人數'};
 const ico = key => '<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-'+key+'"/></svg>';
@@ -475,8 +478,12 @@ function nextRound(state) {
     (a.team===b.team?a.index-b.index:a.team===state.priority?-1:1)).map(unit=>unit.id);
   state.cursor=0;
   addLog(state,'第 '+state.round+' 輪 · 同先攻 '+state.priority+' 優先 · 自然回 1 MP');
-  if (state.features.market) openGrowth(state);
-  else enterRoundStartOrTurn(state);
+  // ABEN 12/22：第 1 輪不開市場直接戰鬥，第 2 輪起才開放升級（第 2 輪 1 階、第 3 輪 2 階、第 4 輪起 3 階）。
+  if (state.features.market&&state.round>=2) openGrowth(state);
+  else {
+    if (state.features.market) addLog(state,'第 1 輪不開市場，直接進入戰鬥');
+    enterRoundStartOrTurn(state);
+  }
 }
 function canSwap(state,team) {
   if (!state.features.tacticalSwap) return false;
@@ -561,9 +568,9 @@ function refillGrowth(market,slot) {
   market.cursors[key]=(pool.indexOf(slot.offer)+1)%pool.length;
 }
 function openGrowth(state) {
-  const market=state.growth, tier=Math.min(3,state.round);
+  const market=state.growth, tier=Math.min(3,state.round-1);
   const layout=tier===1?[[1],[1],[1],[1],[1]]:tier===2?[[1,'atk'],[1,'rest'],[2],[2],[2]]:
-    [[1,'atk'],[1,'rest'],[2,state.round%2?'atk':'rest'],[3,'atk'],[3,'rest']];
+    [[1,'atk'],[1,'rest'],[2,(state.round-1)%2?'atk':'rest'],[3,'atk'],[3,'rest']];
   market.slots=layout.map(([level,type],index)=>{
     const existing=market.slots[index];
     return existing?.tier===level&&existing.type===type?existing:{tier:level,type,offer:null};
@@ -1239,9 +1246,9 @@ const guides={
   guard:'A 力體騎士先略過。B 力敏騎士用突刺打 A 祭師，這時可選 A 騎士的護衛。',
   empty:'A 力體騎士以零 MP 開始。可對③的 B 騎士用盾撞，或先略過，再用基本防禦應對突刺。',
   deaths:'第一輪由 B 弓刃普攻 A 法師。第二輪依序用 B 騎士牽制刺、B 弓刃破勢箭、B 第八席干擾彈打 A 候補。第三輪由 B 騎士普攻 A 力體騎士。其餘略過。',
-  compareAgi:'v1 構築對照（敏捷 3 法師）：略過市場後進入輪初換牌，A 用休息看頂二換入防禦。先讓 A 騎士略過（保留 1 MP），B 弓刃破勢箭打 A 法師時 A 騎士開護衛保法師，再由 A 法師火球反殺弓刃。',
-  compareCon:'v1 構築對照（體質 3 法師）：同局面改點體質 3（無換牌，法師 4 HP）。B 弓刃破勢箭命中後法師不響應剩 1 HP，接著火球反殺弓刃，騎士完好無損。',
-  defenses:'三防禦獨立驗收（B 力敏騎士具強韌 2／堅定 2／護盾 1／魔抗 1；A 力體騎士具堅定 2／護盾 1／魔抗 1）：略過市場後，同輪依序以 A 騎士盾撞（強韌抵擊退＋扣盾）、A 射手穿甲箭（2 MP 物理禁魔抗）、A 法師魔力汲取（0 MP 魔傷可魔抗）、A 祭師挑釁（純心智堅定）、B 第八席恐懼火焰打 A 騎士（4 魔傷可魔抗＋扣盾＋存活再判堅定）。'
+  compareAgi:'v1 構築對照（敏捷 3 法師）：第 1 輪不開市場，直接進入輪初換牌，A 用休息看頂二換入防禦。先讓 A 騎士略過（保留 1 MP），B 弓刃破勢箭打 A 法師時 A 騎士開護衛保法師，再由 A 法師火球反殺弓刃。',
+  compareCon:'v1 構築對照（體質 3 法師）：同局面改點體質 3（第 1 輪不開市場、無換牌，法師 4 HP）。B 弓刃破勢箭命中後法師不響應剩 1 HP，接著火球反殺弓刃，騎士完好無損。',
+  defenses:'三防禦獨立驗收（B 力敏騎士具強韌 2／堅定 2／護盾 1／魔抗 1；A 力體騎士具堅定 2／護盾 1／魔抗 1）：第 1 輪不開市場，同輪依序以 A 騎士盾撞（強韌抵擊退＋扣盾）、A 射手穿甲箭（2 MP 物理禁魔抗）、A 法師魔力汲取（0 MP 魔傷可魔抗）、A 祭師挑釁（純心智堅定）、B 第八席恐懼火焰打 A 騎士（4 魔傷可魔抗＋扣盾＋存活再判堅定）。'
 };
 let game=startGame();
 let picked=null, selecting=null, handTeam=null, notice='', modalKind='', highlighted=null;
@@ -1249,7 +1256,7 @@ let preOpts={focusHit:false,castFocus:false,prepKeep:false};
 
 function guideText() {
   if (game.phase==='finished') return game.winner==='draw'?'對局結束 · 平手':'對局結束 · '+game.winner+' 隊獲勝';
-  if (game.phase==='growth') return '公開市場：兩隊各選一張升階或略過（具智慧①可展露未上架同類同階分支）。';
+  if (game.phase==='growth') return '公開市場（第 2 輪起開放）：兩隊各選一張升階或略過，升級卡〔〕內是它要替換的基礎牌類別（具智慧①可展露未上架同類同階分支）。';
   if (game.phase==='roundStart') return '輪初戰術換牌（敏捷②）：選一張手牌棄置，看抽牌頂二擇一入手，維持五張手牌。';
   if (game.phase==='postHit') return '命中後結算：攻方與守方決定是否使用個人限次屬性效果。';
   if (game.mode==='fixed'&&game.round<=2) {
@@ -1263,6 +1270,11 @@ function guideText() {
     return '固定驗例｜'+(fixedInstructions[game.round][current(game)?.id]||'自行選擇行動。');
   }
   if (guides[game.mode]) return guides[game.mode];
+  if (aiActive()) {
+    const kind=aiPending();
+    if (kind) return '電腦（B 隊）'+{growth:'挑選市場升級',swap:'決定換牌',turn:'行動中',response:'決定響應',postHit:'確認命中效果',optional:'決定後續'}[kind]+'⋯ 行動會寫進下方戰報。';
+    return '單人對電腦：你操控 A 隊，B 隊由電腦依同樣規則行動。點角色看招式；先選牌再點當前角色。連動先於主動。';
+  }
   return '點角色看四招、六屬性與剩餘次數。先選牌再點當前角色或出牌槽。連動先於主動。';
 }
 function openDialog(kind,title,content,locked=false) {
@@ -1315,6 +1327,7 @@ function renderUnit(unit) {
     '</div></article>';
 }
 function displayedTeam() {
+  if (aiActive()) return handTeam||'A';
   if (game.phase==='growth') return game.growth.team;
   if (game.phase==='roundStart') return game.swap.team;
   if (handTeam) return handTeam;
@@ -1345,25 +1358,25 @@ function renderMarket() {
     if (extraOffer) {
       const prev=growthReplacement(side,extraOffer);
       branchHtml='<div class="market-list"><button class="market-card extra-branch" data-extra-offer="1" data-key="'+extraOffer.key+'">'+
-        '<b>智慧① 額外分支：'+growthLabel(extraOffer)+' '+typeChip(extraOffer.type)+'</b><span class="mstats">'+growthStats(extraOffer)+'</span>'+(growthNote(extraOffer)?'<small>'+growthNote(extraOffer)+'</small>':'')+'<small>替換 '+
-        (prev?zoneNames[prev.zone]+'的 '+typeChip(prev.card.type)+cardLabel(prev.card)+(prev.zone!=='hand'&&side.hand.length?' · 與最右手牌互換':''):'無可替換牌')+'</small></button></div>';
+        '<b>智慧① 額外分支：'+typeChip(extraOffer.type)+typeTagHtml(extraOffer.type)+' 升級 · '+growthLabel(extraOffer)+'</b><span class="mstats">'+growthStats(extraOffer)+'</span>'+(growthNote(extraOffer)?'<small>'+growthNote(extraOffer)+'</small>':'')+'<small>替換 '+
+        (prev?zoneNames[prev.zone]+'的 '+typeChip(prev.card.type)+typeTag(prev.card.type)+(prev.card.growth?cardLabel(prev.card):'基礎牌')+(prev.zone!=='hand'&&side.hand.length?' · 與最右手牌互換':''):'無可替換牌')+'</small></button></div>';
     } else if (branchCandidates.length) {
       branchHtml='<div class="market-footer"><small>智慧①升階選向（剩 '+side.branchLeft+'/'+side.branchMax+'）：展露同類同階未上架分支</small><div style="display:flex;gap:5px;flex-wrap:wrap">'+
-        branchCandidates.map(offer=>'<button data-branch-key="'+offer.key+'">展露 '+growthLabel(offer)+' '+typeChip(offer.type)+'</button>').join('')+'</div></div>';
+        branchCandidates.map(offer=>'<button data-branch-key="'+offer.key+'">展露 '+typeTag(offer.type)+growthLabel(offer)+' '+typeChip(offer.type)+'</button>').join('')+'</div></div>';
     } else {
       branchHtml='<p>智慧①升階選向（剩 '+side.branchLeft+'/'+side.branchMax+'）：本輪公開五格已涵蓋可升級之同類同階分支，或暫無符合前階牌（不會空耗次數）。</p>';
     }
   }
   section.innerHTML='<div class="market-head"><h2>'+team+' 隊選擇升級 · '+(turn+1)+'／2</h2>'+
-    '<p>可逆暫案 · 免費 · 取後即補 · 逐輪開 1／2／3 階</p></div>'+
+    '<p>可逆暫案 · 免費 · 取後即補 · 第 1 輪不開，第 2 輪起逐輪開 1／2／3 階</p></div>'+
     '<p>公開五張，須替換同隊同類且恰低一階的牌（0→1→2→3，禁跳階）。兩隊皆維持 14 張。</p>'+
     '<div class="market-list">'+slots.map(({offer},index)=>{
       const previous=growthReplacement(side,offer);
-      const rule=previous?'替換 '+zoneNames[previous.zone]+'的 '+typeChip(previous.card.type)+cardLabel(previous.card)+
+      const rule=previous?'替換 '+zoneNames[previous.zone]+'的 '+typeChip(previous.card.type)+typeTag(previous.card.type)+(previous.card.growth?cardLabel(previous.card):'基礎牌')+
         (previous.zone!=='hand'&&side.hand.length?' · 與最右手牌互換':''):
-        '缺 '+(offer.tier-1)+' 階 '+typeChip(offer.type)+names[offer.type];
+        '缺 '+(offer.tier-1)+' 階 '+typeChip(offer.type)+typeTag(offer.type)+'牌';
       return '<button class="market-card" data-offer="'+index+'" data-key="'+offer.key+'" aria-disabled="'+!previous+'">'+
-        '<b>'+growthLabel(offer)+' '+typeChip(offer.type)+'<span style="font-weight:400;font-size:12px"> '+names[offer.type]+'</span></b><span class="mstats">'+growthStats(offer)+'</span>'+(growthNote(offer)?'<small>'+growthNote(offer)+'</small>':'')+'<small>'+rule+'</small></button>';
+        '<b>'+typeChip(offer.type)+typeTagHtml(offer.type)+' 升級 · '+growthLabel(offer)+'</b><span class="mstats">'+growthStats(offer)+'</span>'+(growthNote(offer)?'<small>'+growthNote(offer)+'</small>':'')+'<small>'+rule+'</small></button>';
     }).join('')+'</div>'+branchHtml+'<div class="market-footer"><p class="market-result" role="status">'+result+
     '</p><button id="skip-growth">略過升級</button></div>';
 }
@@ -1375,13 +1388,13 @@ function renderSwap() {
   let body='';
   if (!pending) {
     body='<p>選擇一張本隊手牌放入棄牌堆，並檢視抽牌堆頂 '+Math.min(2,side.deck.length)+' 張擇一入手（剩餘換牌 '+side.swapLeft+'/'+side.swapMax+'，抽牌堆現餘 '+side.deck.length+' 張）。</p>'+
-      '<div class="market-list">'+side.hand.map(card=>'<button class="market-card" data-swap-hand="'+card.id+'"><b>棄：'+typeChip(card.type)+cardLabel(card)+'</b><small>'+kinds[card.type]+' · 點擊後看牌庫頂 '+Math.min(2,side.deck.length)+' 張</small></button>').join('')+'</div>'+
+      '<div class="market-list">'+side.hand.map(card=>'<button class="market-card" data-swap-hand="'+card.id+'"><b>棄：'+typeChip(card.type)+typeTag(card.type)+cardLabel(card)+'</b><small>'+kinds[card.type]+' · 點擊後看牌庫頂 '+Math.min(2,side.deck.length)+' 張</small></button>').join('')+'</div>'+
       '<div class="market-footer"><p class="market-result" role="status">'+result+'</p><button id="skip-swap">略過換牌</button></div>';
   } else {
     const discarded=side.hand.find(c=>c.id===pending.handCardId);
     const topCards=pending.topIds.map(id=>side.deck.find(c=>c.id===id)).filter(Boolean);
     body='<p>擬棄 <strong>'+cardName(discarded)+'</strong> · 牌庫頂 '+topCards.length+' 張（擇一入手，其餘放回牌庫頂）：</p>'+
-      '<div class="market-list">'+topCards.map(card=>'<button class="market-card extra-branch" data-swap-pick="'+card.id+'"><b>選入：'+typeChip(card.type)+cardLabel(card)+'</b><small>'+kinds[card.type]+(card.growth?' · '+iconize(growthDetail(card.growth)):'')+'</small></button>').join('')+'</div>'+
+      '<div class="market-list">'+topCards.map(card=>'<button class="market-card extra-branch" data-swap-pick="'+card.id+'"><b>選入：'+typeChip(card.type)+typeTag(card.type)+cardLabel(card)+'</b><small>'+kinds[card.type]+(card.growth?' · '+iconize(growthDetail(card.growth)):'')+'</small></button>').join('')+'</div>'+
       (topCards.length===1?'<div class="market-footer"><p class="market-result">抽牌堆僅剩 1 張，可選不換。</p><button id="decline-single-swap">不換（原牌留頂）</button></div>':'');
   }
   section.innerHTML='<div class="market-head"><h2>'+team+' 隊 · 輪初戰術換牌（敏捷②）</h2><p>手牌固定 5 張 · 總牌 14 張守恆 · 不觸發洗牌</p></div>'+body;
@@ -1449,17 +1462,18 @@ function render() {
       (units.length?units.map(renderUnit).join(''):'<div class="empty">空線</div>')+'</div></section>';
   }).join('');
   const team=displayedTeam(), side=game.sides[team];
-  $('hand-title').innerHTML='<span class="'+team.toLowerCase()+' side-name">'+team+' 隊共用手牌</span> <small>抽 '+side.deck.length+
+  $('hand-title').innerHTML='<span class="'+team.toLowerCase()+' side-name">'+team+' 隊'+(aiActive()?(team===aiTeam?'（電腦）暗牌':'（你）'):'')+'共用手牌</span> <small>抽 '+side.deck.length+
     ' · 棄 '+side.discard.length+' · 待棄 '+side.spent.length+' · 共 '+cardCount(game,team)+' 張</small>';
   $('hand-switch').innerHTML=teams.map(sideName=>'<button data-hand="'+sideName+'" aria-pressed="'+(sideName===team)+'" '+
     (['growth','roundStart'].includes(phase)?'disabled':'')+'>'+sideName+' 隊 '+game.sides[sideName].hand.length+'/'+cardCount(game,sideName)+'</button>').join('');
-  $('hand').innerHTML=side.hand.map(card=>{
+  if (aiOwns(team)) $('hand').innerHTML=side.hand.map(()=>'<span class="missing">電腦暗牌</span>').concat(Array.from({length:Math.max(0,5-side.hand.length)},()=>'<span class="missing">空牌位</span>')).join('');
+  else $('hand').innerHTML=side.hand.map(card=>{
     const reason=noCardReason(card,team);
     return '<button class="card'+(picked===card?' picked':'')+(reason&&!selecting?' unused':'')+
       '" data-card="'+card.id+'" data-type="'+card.type+'" data-tier="'+tierOf(card)+'" draggable="'+(phase==='turn'&&actor?.team===team&&!selecting)+'" title="'+
       (card.growth?growthDetail(card.growth)+(reason?' · '+reason:''):reason||cardName(card))+
-      '" aria-label="'+cardName(card)+'，'+kinds[card.type]+(card.growth?'，'+growthDetail(card.growth):'')+(reason?'，'+reason:'')+'"><b class="tico" aria-hidden="true">'+typeIcon(card.type)+'</b><span>'+cardLabel(card)+'</span>'+
-      (card.growth?'<span class="cstats">'+growthStats(card.growth)+'</span>':'')+'<small>'+kinds[card.type]+'</small></button>';
+      '" aria-label="'+typeTag(card.type)+cardName(card)+'，'+kinds[card.type]+(card.growth?'，'+growthDetail(card.growth):'')+(reason?'，'+reason:'')+'"><b class="tico" aria-hidden="true">'+typeIcon(card.type)+'</b><span>'+cardLabel(card)+'</span>'+
+      (card.growth?'<span class="cstats">'+growthStats(card.growth)+'</span>':'')+'<small class="ctag">'+typeTag(card.type)+'</small><small>'+kinds[card.type]+'</small></button>';
   }).concat(Array.from({length:Math.max(0,5-side.hand.length)},()=>'<span class="missing">空牌位</span>')).join('');
   renderPreToggles();
   const prompt=selecting?(selecting.stage==='line'?'選亮起的相鄰線，再確認。':
@@ -1473,7 +1487,7 @@ function render() {
     phase==='optional'?'選擇是否執行招式後續效果。':'兩隊共用各自的五張手牌，輪中不補。';
   $('prompt').innerHTML=prompt+(picked?.growth&&!selecting?' '+iconize(growthDetail(picked.growth)):'');
   $('notice').textContent=notice;
-  $('advance').hidden=Boolean(selecting)||!['between','turn'].includes(phase);
+  $('advance').hidden=Boolean(selecting)||!['between','turn'].includes(phase)||Boolean(aiPending());
   $('advance').textContent=phase==='between'?'開始第 '+(game.round+1)+' 輪':actor?.link||actor?.main?'結束順位':'略過順位';
   $('cancel-target').hidden=!selecting;
   $('confirm-target').hidden=!selecting;
@@ -1481,6 +1495,8 @@ function render() {
   $('log-count').textContent='（'+game.logs.length+'）';
   $('log').innerHTML=game.logs.map(line=>'<li>'+line+'</li>').join('');
   $('log').scrollTop=$('log').scrollHeight;
+  $('play-mode').textContent=vsAI?'👤 單人對電腦':'👥 雙人同屏';
+  aiSchedule();
 }
 function update(message='') {notice=message;render();}
 function canConfirm() {
@@ -1507,7 +1523,7 @@ function showSkillOptions(unit,card,slot) {
       '</b>'+typeBadge(option)+' '+iv('mp',option.mp,'耗 '+option.mp+' MP','cost')+(option.prep?' '+iv('prep','','需準備')+'需準備':'')+(option.range?' '+iv('range',option.range,'射程 '+option.range):'')+
       '<small>'+iconize(option.detail)+(reason?' · '+reason:'')+'</small></button>';
   }).join('');
-  openDialog('action',label(unit)+'｜'+cardName(card),'<div class="choices">'+(content||'<p>這張牌沒有符合的招式。</p>')+'</div>');
+  openDialog('action',label(unit)+'｜'+typeTag(card.type)+cardName(card),'<div class="choices">'+(content||'<p>這張牌沒有符合的招式。</p>')+'</div>');
   $('dialog-content').querySelectorAll('[data-option]').forEach(button=>button.onclick=()=>beginTarget(unit,card,options[Number(button.dataset.option)]));
 }
 function beginTarget(unit,card,option) {
@@ -1556,8 +1572,9 @@ function applySelection() {
   preOpts={focusHit:false,castFocus:false,prepKeep:false};
   settleUI();
 }
-function settleUI() {
-  update();
+function settleUI(message='') {
+  update(message);
+  if (aiPending()) return;
   if (game.phase==='response') showResponse();
   else if (game.phase==='postHit') showPostHit();
   else if (game.phase==='optional') showOptional();
@@ -1603,23 +1620,25 @@ function resolveResponse(choice,respOpts={}) {
 }
 function showPostHit() {
   const {attacker,defender,option,choices}=game.postHit;
+  const aiAtk=aiOwns(attacker.team), aiDef=aiOwns(defender.team);
   let atkHtml='';
-  if (choices.atkBoosts.length) {
+  if (choices.atkBoosts.length&&!aiAtk) {
     atkHtml='<p><strong>攻方（'+label(attacker)+'）限次加傷（互斥，最多＋1）：</strong></p>'+
       '<label class="check-box"><input type="radio" name="atk-boost" value="" checked><span>不使用加傷</span></label>'+
       choices.atkBoosts.map(item=>'<label class="check-box"><input type="radio" name="atk-boost" value="'+item.id+'"><span><b>'+item.name+'</b>（剩 '+item.left+' 次）</span></label>').join('');
   }
   let defHtml='';
-  if (choices.canMagicResist) {
+  if (choices.canMagicResist&&!aiDef) {
     defHtml='<p><strong>守方（'+label(defender)+'）魔法抵抗（僅對魔法傷害生效）：</strong></p>'+
       '<label class="check-box"><input type="checkbox" id="post-magic-resist"><span><b>精神② 魔法抵抗</b>（本次魔傷 −1，剩 '+defender.charges.magicResist+' 次）</span></label>';
   }
   openDialog('postHit','命中後屬性確認',
     '<p>'+label(attacker)+' 的 <strong>'+option.name+'</strong>'+typeBadge(option)+' 已命中 '+label(defender)+'（現 '+defender.hp+' HP'+(defender.shield?'／'+defender.shield+' 盾':'')+'）。</p>'+
-    atkHtml+defHtml+'<div class="dialog-actions"><button class="primary" id="confirm-post-hit">確認結算傷害</button></div>',true);
+    atkHtml+defHtml+(aiAtk||aiDef?'<p><small>電腦方（B 隊）的命中後效果由電腦自動決定。</small></p>':'')+'<div class="dialog-actions"><button class="primary" id="confirm-post-hit">確認結算傷害</button></div>',true);
   $('confirm-post-hit').onclick=()=>{
-    const boost=$('dialog-content').querySelector('input[name="atk-boost"]:checked')?.value||null;
-    const mr=Boolean($('post-magic-resist')?.checked);
+    const aiDecision=aiAtk||aiDef?aiPostHitDecision():{};
+    const boost=aiAtk?aiDecision.atkBoost||null:$('dialog-content').querySelector('input[name="atk-boost"]:checked')?.value||null;
+    const mr=aiDef?Boolean(aiDecision.magicResist):Boolean($('post-magic-resist')?.checked);
     if (!applyPostHit(game,{atkBoost:boost,magicResist:mr})) return;
     closeDialog();
     settleUI();
@@ -1673,6 +1692,7 @@ function inspectUnit(unit) {
     '<div class="choices">'+details+'</div>');
 }
 function fresh(mode,races,options={}) {
+  aiCancel();
   closeDialog();
   game=startGame(mode,races,options);
   picked=null;selecting=null;handTeam=null;highlighted=null;
@@ -1720,7 +1740,7 @@ function setup() {
         (d.initShield?' · 🛡'+d.initShield:'')+(d.fortitude?' · 強韌'+d.fortitude:'')+(d.willpower?' · 堅定'+d.willpower:'')+
         (d.charges.magicResist?' · 魔抗'+d.charges.magicResist:'')+'</span></div><div class="build-grid">'+boxes+'</div></div>';
     }).join('');
-    $('dialog-content').innerHTML='<p>本機同屏雙人。六屬性採 <strong>①→②→③ 循環</strong>，每點只提升一項，減點嚴格反向退回。候補固定不提供全隊額度。</p>'+
+    $('dialog-content').innerHTML='<p>'+(vsAI?'目前為單人對電腦（B 隊由電腦操作，可用上方按鈕切換）。':'本機同屏雙人。')+'六屬性採 <strong>①→②→③ 循環</strong>，每點只提升一項，減點嚴格反向退回。候補固定不提供全隊額度。</p>'+
       '<div class="race-row">'+teams.map(team=>'<label>'+team+' 隊種族牌<select id="race-'+team+'"><option value="ward" '+(draftRaces[team]==='ward'?'selected':'')+'>防禦／閃避</option>'+
         '<option value="march" '+(draftRaces[team]==='march'?'selected':'')+'>移動／準備</option></select></label>').join('')+'</div>'+
       '<div class="preset-bar"><strong>快速預設：</strong>'+Object.entries(buildPresets).map(([id,p])=>'<button data-preset="'+id+'" title="'+p.desc+'">'+p.name+'</button>').join('')+'</div>'+
@@ -1767,7 +1787,7 @@ function showRules() {
     '獨立狀態骰：豁免使用獨立 saveDice（v1 候選公式：0 級不判定 0%，1 級 6，2 級 5–6，3+ 級 4–6 上限 50%），絕不消耗既有命中骰序。',
     '戰術換牌（敏捷②）：輪初抽滿 5 張後、第一人行動前，棄 1 手牌並檢視抽牌頂 2 擇 1 入手，另一張放回牌庫頂。牌庫剩 1 只看 1，剩 0 禁用不洗牌不扣次。全隊每場上限 2、每輪上限 1，不含候補。',
     '公開市場與升階選向（智慧①）：延續 T1G 公開五張、0→1→2→3 逐階替換、14 張守恆。智慧①全隊每場上限 2（不含候補），可在第 2 輪起針對公開槽同類同階未上架分支額外展露 1 個分支，仍須正常替換低一階同類牌、不加牌數與升階次數。',
-    '【未定／暫定項明列】自由點數暫定每先發 6 點、單項上限 6、先攻配點上限＋2、候補暫不配點；基本普攻與第八席干擾彈暫定物理（基本普攻另附可開關試案）；牽制／干擾／標記暫維持免豁免戰術標記；護盾全吸收時十字軍堅忍暫不算扣血回魔；穿甲箭暫不穿護盾；智慧③保留準備暫不續留瞄準；意志③施法專注暫涵蓋掩護；體質③護衛承傷目前僅力體騎士可用（已留待評估替換）；公共市場費用／時代切換正式條文尚未定案，沿用 T1G 免費逐輪開階暫案；種族牌第三組與 960 招大表非本輪前置。'
+    '【未定／暫定項明列】自由點數暫定每先發 6 點、單項上限 6、先攻配點上限＋2、候補暫不配點；基本普攻與第八席干擾彈暫定物理（基本普攻另附可開關試案）；牽制／干擾／標記暫維持免豁免戰術標記；護盾全吸收時十字軍堅忍暫不算扣血回魔；穿甲箭暫不穿護盾；智慧③保留準備暫不續留瞄準；意志③施法專注暫涵蓋掩護；體質③護衛承傷目前僅力體騎士可用（已留待評估替換）；公共市場費用／時代切換正式條文尚未定案，沿用 T1G 免費逐輪開階暫案（12/22 起第 1 輪不開市場，第 2 輪開 1 階、第 3 輪 2 階、第 4 輪起 3 階）；種族牌第三組與 960 招大表非本輪前置。'
   ].map(line=>'<li>'+line+'</li>').join('')+'</ol>');
 }
 function showFixed() {
@@ -1786,7 +1806,276 @@ function actorClick(unit,slot=null) {
   if (picked) return showSkillOptions(unit,picked,slot);
   inspectUnit(unit);
 }
+// ===== 單人對電腦（PvE）：B 隊輕量規則式 AI =====
+// AI 只讀公開資訊（雙方位置、HP、MP、效果、市場）與自己 B 隊的手牌，絕不讀 A 隊暗牌。
+// 所有動作都呼叫與人類相同的引擎函式（useAction／applyResponse／growthTurn／advance…），合法檢查完全一致。
+let vsAI=true;
+const aiTeam='B';
+const AI_DELAY=750;
+let aiTimer=null, aiGuard={key:'',steps:0}, aiMemo={};
+const aiActive=()=>vsAI&&game.mode==='free'&&game.phase!=='finished';
+const aiOwns=team=>aiActive()&&team===aiTeam;
+function aiPending() {
+  if (!aiActive()) return null;
+  switch (game.phase) {
+    case 'growth':return game.growth.team===aiTeam?'growth':null;
+    case 'roundStart':return game.swap.team===aiTeam?'swap':null;
+    case 'turn':return current(game)?.team===aiTeam?'turn':null;
+    case 'response':return game.event.targets[game.event.index].team===aiTeam?'response':null;
+    case 'postHit': {
+      const {attacker,defender,choices}=game.postHit;
+      const humanPart=(attacker.team!==aiTeam&&choices.atkBoosts.length)||(defender.team!==aiTeam&&choices.canMagicResist);
+      return humanPart?null:'postHit';
+    }
+    case 'optional':return game.optional.unit.team===aiTeam?'optional':null;
+  }
+  return null;
+}
+function aiSchedule() {
+  if (aiTimer||!aiPending()) return;
+  aiTimer=setTimeout(aiRun,AI_DELAY);
+}
+function aiCancel() {
+  if (aiTimer) clearTimeout(aiTimer);
+  aiTimer=null;aiGuard={key:'',steps:0};aiMemo={};
+}
+function aiRun() {
+  aiTimer=null;
+  const kind=aiPending();
+  if (!kind) return;
+  // 玩家開著查看類視窗（角色資訊、規則、重開確認）時先暫停，關閉後再繼續。
+  if ((dialog.open&&!['response','postHit','optional'].includes(modalKind))||selecting) {aiTimer=setTimeout(aiRun,400);return;}
+  const key=game.round+'|'+game.phase+'|'+game.cursor+'|'+(game.event?game.event.index:'')+'|'+(game.growth.team||'')+'|'+(game.swap.team||'');
+  if (aiGuard.key===key) aiGuard.steps++;
+  else aiGuard={key,steps:0};
+  let msg='';
+  try {
+    if (aiGuard.steps>6) msg=aiFallback(kind);
+    else msg=({growth:aiGrowth,swap:aiSwap,turn:aiTurn,response:aiResponse,postHit:aiPostHit,optional:aiOptional})[kind]();
+  } catch (err) {
+    console.error(err);
+    msg=aiFallback(kind);
+  }
+  if (dialog.open&&['response','postHit','optional'].includes(modalKind)) closeDialog();
+  settleUI('電腦：'+msg);
+}
+// 保底：任何情況找不到合法動作就略過／結束，避免卡流程。
+function aiFallback(kind) {
+  if (kind==='turn') {advance(game);return '無合法動作，結束順位';}
+  if (kind==='growth') {growthTurn(game,aiTeam,null);return '市場略過';}
+  if (kind==='swap') {
+    if (game.swap.pending) confirmSwap(game,aiTeam,game.swap.pending.topIds[0]);
+    else skipSwap(game,aiTeam);
+    return '略過換牌';
+  }
+  if (kind==='response') {applyResponse(game,null);return '略過響應';}
+  if (kind==='postHit') {applyPostHit(game,{});return '不發動命中後效果';}
+  if (kind==='optional') {useOptional(game,false);return '略過後續';}
+  return '略過';
+}
+const aiHitChance=mod=>[1,2,3,4,5,6].filter(die=>die===6||(die!==1&&die+mod>=3)).length/6;
+const aiReduction=unit=>(unit.effects.wall?2:0)+(unit.effects.shield?3:0)+(unit.effects.withdraw?2:0)+(unit.effects.growthGuard?.amount||0);
+const aiFront=unit=>['tank','lancer','crusader'].includes(unit.key);
+function aiHpLoss(option,target,extraReduction=0) {
+  const reduction=Math.max(0,aiReduction(target)+extraReduction-(option.pierce||0));
+  const total=Math.max(0,option.damage-reduction)*(option.strikes||1);
+  return {total,hp:Math.max(0,total-target.shield)};
+}
+function aiAttackValue(unit,option,target) {
+  const {total,hp}=aiHpLoss(option,target);
+  const mod=(option.accuracy||0)+(option.prep&&unit.prep?.aim?1:0)+(unit.effects.momentum?1:0)+(target.effects.mark?.team===unit.team?1:0)-
+    (unit.effects.pin?1:0)-(unit.effects.jam?1:0)-(unit.effects.fear?1:0)-(target.effects.cover?1:0);
+  let value=hp+Math.min(target.shield,total)*0.3+0.6/Math.max(1,target.hp);
+  if (hp>=target.hp) value+=6;
+  if (option.push||option.debuff||option.mark) value+=0.3;
+  return aiHitChance(mod)*value;
+}
+function aiCandidates(unit,filter) {
+  const list=[];
+  for (const card of game.sides[unit.team].hand) for (const option of optionsFor(unit,card,game)) {
+    if (!filter(option)||actionReason(game,unit,option)) continue;
+    list.push({card,option});
+  }
+  return list;
+}
+function aiEvalMain(unit,option) {
+  if (option.mentalOnly) return null;
+  if (option.damage) {
+    const scored=targetsFor(game,unit,option).map(target=>({target,score:aiAttackValue(unit,option,target)})).sort((a,b)=>b.score-a.score);
+    const pick=scored.slice(0,option.limit||1).filter((item,index)=>index===0||item.score>0.3);
+    if (!pick.length) return null;
+    return {targets:pick.map(item=>item.target),score:pick.reduce((sum,item)=>sum+item.score,0)-option.mp*0.35-(option.prep?0.4:0)};
+  }
+  const allies=occupied(game,unit.team), enemies=occupied(game,other(unit.team));
+  const threatened=ally=>enemies.some(enemy=>distance(enemy,ally)<=Math.max(1,enemy.job.range));
+  const mpValue=n=>Math.min(n,unit.maxMp-unit.mp)*(unit.mp<=1?0.9:0.45);
+  const healValue=(ally,n)=>Math.min(n,ally.maxHp-ally.hp)*(ally.hp<=3?1.3:0.8);
+  const bestTarget=scoreFn=>targetsFor(game,unit,option).map(target=>({target,score:scoreFn(target)})).sort((a,b)=>b.score-a.score)[0];
+  const cost=option.mp*0.35+(option.prep?0.5:0);
+  if (option.card==='rest'&&option.growth) {
+    const offer=option.growth, index=offer.tier-1;
+    return {targets:[],score:mpValue(offer.mp[index])+(offer.heal?healValue(unit,offer.heal[index]):0)+(offer.guard&&threatened(unit)?offer.guard[index]*0.4:0)};
+  }
+  switch (option.id) {
+    case 'rest':return {targets:[],score:mpValue(2)};
+    case 17:return {targets:[],score:mpValue(3)};
+    case 22:return {targets:[],score:mpValue(2)+healValue(unit,1)};
+    case 26: {
+      const best=bestTarget(ally=>Math.min(1,ally.maxMp-ally.mp)*0.4);
+      return best&&{targets:[best.target],score:mpValue(2)+best.score};
+    }
+    case 25:case 27: {
+      const best=bestTarget(ally=>healValue(ally,option.id===25?1:3));
+      return best&&{targets:[best.target],score:best.score-cost};
+    }
+    case 24:return {targets:[],score:allies.filter(ally=>distance(unit,ally)<=1).reduce((sum,ally)=>sum+healValue(ally,2),0)-cost};
+    case 28:return {targets:[],score:allies.reduce((sum,ally)=>sum+healValue(ally,3),0)-cost};
+    case 4:return {targets:[],score:allies.filter(ally=>distance(unit,ally)<=1&&threatened(ally)&&!ally.effects.wall).length*1.0-cost};
+    case 23: {
+      const best=bestTarget(ally=>ally.effects.shield||!threatened(ally)?0:1.2+(ally.hp<=4?0.8:0));
+      return best&&{targets:[best.target],score:best.score-cost};
+    }
+    case 32: {
+      const picks=targetsFor(game,unit,option).filter(ally=>threatened(ally)&&ally.hp<=4&&retreatLine(ally)!==ally.line).slice(0,2);
+      return picks.length?{targets:picks,score:picks.length*1.5-cost}:null;
+    }
+  }
+  return null;
+}
+function aiBestMain(unit) {
+  let best=null;
+  for (const {card,option} of aiCandidates(unit,option=>!isLink(option.card)&&!isResponse(option.card))) {
+    const result=aiEvalMain(unit,option);
+    if (!result||(best&&best.score>=result.score)) continue;
+    const lethal=option.damage&&result.targets.some(target=>aiHpLoss(option,target).hp>=target.hp);
+    best={card,option,targets:result.targets,score:result.score,opts:{focusHit:Boolean(lethal&&unit.charges.focusHit>0),castFocus:Boolean(lethal&&option.prep&&unit.charges.castFocus>0)}};
+  }
+  return best;
+}
+function aiPos(unit,line) {
+  const enemies=occupied(game,other(unit.team));
+  const inRange=enemies.filter(enemy=>Math.abs(enemy.line-line)<=unit.job.range).length;
+  const adjacent=enemies.filter(enemy=>Math.abs(enemy.line-line)<=1).length;
+  let score=Math.min(inRange,2)*0.5;
+  if (aiFront(unit)&&line===3) score+=1.2; // 前排搶中線
+  if (!aiFront(unit)&&adjacent) score-=0.6*adjacent; // 後排避免貼臉
+  if (unit.hp<=3&&adjacent) score-=1.5; // 殘血保人
+  return score;
+}
+const aiMainScore=unit=>{const main=aiBestMain(unit);return main&&main.score>0.5?main.score:0;};
+function aiPlanLink(unit) {
+  const stay=aiMainScore(unit)+aiPos(unit,unit.line);
+  let best=null;
+  for (const {card,option} of aiCandidates(unit,option=>isLink(option.card))) {
+    if (option.target==='line') {
+      for (const line of legalLines(game,unit)) {
+        const from=unit.line;
+        let score;
+        unit.line=line; // 僅暫時試算，下一行即還原
+        try {score=aiMainScore(unit)+aiPos(unit,line)+(option.id===14?0.3:0);} finally {unit.line=from;}
+        const gain=score-stay;
+        if (gain>0.4&&(!best||gain>best.gain)) best={card,option,line,gain,text:label(unit)+' '+option.name+' '+from+'→'+line+' 線'};
+      }
+    } else if (option.card==='prep'&&!unit.prep) {
+      const prepSkill=[...unit.job.skills,...(unit.extraSkills||[])].filter(item=>item.prep).sort((a,b)=>a.mp-b.mp)[0];
+      if (!prepSkill) continue;
+      const gain=unit.mp+1>=prepSkill.mp?0.8:0.45;
+      if (!best||gain>best.gain) best={card,option,line:null,gain,text:label(unit)+' 放置準備（'+option.name+'）'};
+    }
+  }
+  return best;
+}
+function aiTurn() {
+  const unit=current(game), memoKey=game.round+':'+unit.id;
+  if (!unit.link&&!unit.main&&aiMemo.linkFor!==memoKey) {
+    aiMemo.linkFor=memoKey;
+    const plan=aiPlanLink(unit);
+    if (plan&&useAction(game,unit,plan.card,plan.option,[],plan.line,{})) return plan.text;
+  }
+  if (!unit.main) {
+    const best=aiBestMain(unit);
+    if (best&&best.score>0.5&&useAction(game,unit,best.card,best.option,best.targets,null,best.opts)) {
+      return label(unit)+' 使用 '+typeTag(best.card.type)+best.option.name+(best.targets.length?' → '+best.targets.map(label).join('、'):'');
+    }
+  }
+  const text=label(unit)+(unit.link||unit.main||unit.extra?' 結束順位':' 略過順位（保留手牌防守）');
+  advance(game);
+  return text;
+}
+function aiGrowth() {
+  const side=game.sides[aiTeam];
+  const picks=game.growth.slots.map((slot,index)=>({index,offer:slot.offer,replace:growthReplacement(side,slot.offer)}))
+    .filter(item=>item.replace)
+    .map(item=>({...item,score:item.offer.tier*3+(item.replace.zone==='hand'?1:0)+(item.offer.type==='atk'?1:0.6)+Math.random()}))
+    .sort((a,b)=>b.score-a.score);
+  for (const pick of picks) if (growthTurn(game,aiTeam,pick.index)) return '市場選 '+typeTag(pick.offer.type)+growthName(pick.offer);
+  growthTurn(game,aiTeam,null);
+  return '市場略過升級（沒有可合法替換的牌）';
+}
+function aiSwap() {
+  skipSwap(game,aiTeam);
+  return '略過輪初換牌';
+}
+function aiResponse() {
+  const {attacker,option,targets,index,accuracy}=game.event, target=targets[index];
+  const choices=responseOptions(game).filter(choice=>!choice.reason);
+  if (!choices.length) {applyResponse(game,null);return label(target)+' 沒有可用響應';}
+  const baseMod=accuracy+(target.effects.mark?.team===attacker.team?1:0)-(target.effects.cover?1:0);
+  const pHit=aiHitChance(baseMod), loss=aiHpLoss(option,target).hp, lethal=loss>=target.hp;
+  let best=null;
+  for (const choice of choices) {
+    const {unit,option:react}=choice;
+    let benefit=0;
+    if (react.target==='guard') {
+      const guardLoss=aiHpLoss(option,unit,2).hp;
+      benefit=pHit*(loss-guardLoss)+(lethal&&guardLoss<unit.hp?pHit*5:0)-(guardLoss>=unit.hp?pHit*6:0);
+    } else if (react.card==='def') {
+      const after=aiHpLoss(option,target,2).hp;
+      benefit=pHit*(loss-after)+(lethal&&after<target.hp?pHit*5:0);
+    } else if (react.card==='evade') {
+      const pAfter=aiHitChance(baseMod-2);
+      benefit=(pHit-pAfter)*loss+(lethal?(pHit-pAfter)*5:0);
+    }
+    // 尚未行動的角色響應會失去自己的順位，代價較高。
+    const losesTurn=!unit.action&&game.order.indexOf(unit.id)>game.cursor;
+    const score=benefit-(losesTurn?2:0.3);
+    if (score>0.3&&(!best||score>best.score)) best={choice,score};
+  }
+  if (!best) {applyResponse(game,null);return label(target)+' 不響應（保留手牌與順位）';}
+  const text=label(best.choice.unit)+' 響應 '+best.choice.option.name;
+  if (!applyResponse(game,best.choice,{blockPower:true,guardPower:true,evadeSkill:true})) {applyResponse(game,null);return label(target)+' 略過響應';}
+  return text;
+}
+function aiPostHitDecision() {
+  const {attacker,defender,choices}=game.postHit, decision={};
+  if (attacker.team===aiTeam&&choices.atkBoosts.length) decision.atkBoost=(choices.atkBoosts.find(item=>item.id==='finisher')||choices.atkBoosts[0]).id;
+  if (defender.team===aiTeam&&choices.canMagicResist) decision.magicResist=true;
+  return decision;
+}
+function aiPostHit() {
+  const decision=aiPostHitDecision();
+  applyPostHit(game,decision);
+  return decision.atkBoost||decision.magicResist?'發動命中後屬性效果':'確認命中結算';
+}
+function aiOptional() {
+  const {kind,unit}=game.optional;
+  if (kind==='retreat'&&(unit.hp<=4||unit.job.range>=2)) {useOptional(game,true);return label(unit)+' 後退一線';}
+  useOptional(game,false);
+  return label(unit)+' 略過後續';
+}
+function showPlayMode(first=false) {
+  openDialog('mode',first?'選擇對戰方式':'切換對戰方式',
+    '<p>單人模式由你操控 <b>A 隊</b>，電腦依同樣規則自動操控 <b>B 隊</b>（市場、移動、出牌、技能、響應都會自己做，並寫進戰報）。</p>'+
+    '<div class="choices"><button class="choice" data-play="pve"'+(vsAI?' aria-pressed="true"':'')+'><b>👤 單人對電腦（預設）</b><small>你是 A 隊；電腦是 B 隊。開始新的自由對局。</small></button>'+
+    '<button class="choice" data-play="pvp"'+(!vsAI?' aria-pressed="true"':'')+'><b>👥 雙人同屏 PvP</b><small>原本的同一台裝置雙人手動對戰，A／B 都由玩家操作。</small></button></div>');
+  $('dialog-content').querySelectorAll('[data-play]').forEach(button=>button.onclick=()=>{
+    vsAI=button.dataset.play==='pve';
+    const keep=game.mode==='free';
+    fresh('free',keep?game.races:{A:'ward',B:'march'},keep?{builds:game.builds,features:game.features}:{});
+  });
+}
 $('setup').onclick=setup;
+$('play-mode').onclick=()=>showPlayMode(false);
 $('rules').onclick=showRules;
 $('icon-help').onclick=showIconHelp;
 $('fixture').onclick=()=>confirmNew('fixed');
@@ -1794,6 +2083,7 @@ $('scenarios').onclick=showScenarios;
 $('guide-open').onclick=showFixed;
 $('reset').onclick=()=>confirmNew(game.mode,game.races,{builds:game.builds,features:game.features});
 $('market').onclick=event=>{
+  if (game.phase==='growth'&&aiOwns(game.growth.team)) return update('等電腦（B 隊）選擇市場升級。');
   const branchBtn=event.target.closest('[data-branch-key]');
   if (branchBtn&&game.phase==='growth') {
     useMarketBranch(game,game.growth.team,branchBtn.dataset.branchKey);
@@ -1814,6 +2104,7 @@ $('market').onclick=event=>{
 };
 $('swap-panel').onclick=event=>{
   if (game.phase!=='roundStart') return;
+  if (aiOwns(game.swap.team)) return update('等電腦（B 隊）決定換牌。');
   const handBtn=event.target.closest('[data-swap-hand]');
   if (handBtn) {beginSwap(game,game.swap.team,handBtn.dataset.swapHand);return update();}
   const pickBtn=event.target.closest('[data-swap-pick]');
@@ -1880,6 +2171,7 @@ $('advance').onclick=()=>{
 $('cancel-target').onclick=()=>{selecting=null;picked=null;preOpts={focusHit:false,castFocus:false,prepKeep:false};update();};
 $('confirm-target').onclick=applySelection;
 update();
+showPlayMode(true);
 </script>
 </body>
 </html>
