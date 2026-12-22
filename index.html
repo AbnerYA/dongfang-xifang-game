@@ -39,6 +39,7 @@ dialog{width:min(700px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflo
 .k-atk{color:#f2a65e}.k-atk.mag{color:#b7a8ff}.k-def{color:#8fc0ec}.k-shield{color:#f3d27a}.k-hp{color:#ff6f7f}.k-mp{color:#5fb0ff}.k-hit{color:#ffd76b}.k-evade{color:#7fe3c4}.k-move{color:#cfd9e4}.k-rest{color:#bfa9ff}.k-prep{color:#e9bc77}.k-skill{color:#ffe08a}.k-range{color:#cfd9e4}.k-unit{color:#cfd9e4}
 .iv.cost{background:#173451;border:1px solid #3d6f9e;border-radius:9px;padding:0 4px 0 2px}
 .tier{display:inline-block;min-width:1.5em;padding:0 4px;margin-right:3px;border-radius:4px;background:#6b5332;color:#ffe2b0;font-size:.78em;font-weight:800;text-align:center;vertical-align:.08em}
+.unit.acting{outline:3px solid #f2c36b;outline-offset:1px;box-shadow:0 0 14px #f2c36b88}.now-acting{font-size:11px;font-weight:800;color:#1d1608;background:#f2c36b;border-radius:5px;text-align:center;margin:2px 0;padding:1px 2px}.slot-state{font-size:10px;color:#e9bc77;text-align:center}.slot-state .ico{width:1em;height:1em;vertical-align:-1px}.actor-banner{margin:0 0 6px;padding:6px 8px;border-radius:7px;font-size:13px;background:#2e2b28;border:1px solid #62523c;color:#f6d69b}.actor-banner:empty{display:none}.actor-banner.a{border-color:#4fb3a9}.actor-banner.b{border-color:#d9796a}.actor-banner small{display:block;color:#cbbfa8;font-size:11px;margin-top:2px}
 .card .tico{display:flex;gap:1px;font-size:20px;line-height:1.05}.card .ctag{color:#f6d69b;font-weight:700;letter-spacing:0;line-height:1.15;font-size:11px;text-align:center}.ttag{color:#f6d69b;font-weight:800;margin-right:2px}.card .tico .ico{width:1em;height:1em;vertical-align:0}.card .cstats{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;font-size:11px}
 .card[data-type=atk] .tico{color:#f2a65e}.card[data-type=def] .tico{color:#8fc0ec}.card[data-type=evade] .tico{color:#7fe3c4}.card[data-type=skill] .tico{color:#ffe08a}.card[data-type=rest] .tico{color:#bfa9ff}.card[data-type=move] .tico{color:#cfd9e4}.card[data-type=prep] .tico{color:#e9bc77}
 .card .iv b,.market-card .iv b{font-size:inherit;color:#fff;line-height:1}
@@ -75,6 +76,7 @@ dialog{width:min(700px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflo
   <section class="battle" id="battle" aria-label="五線戰場"></section>
   <section class="tray" aria-label="共用手牌">
     <div class="tray-head"><h2 id="hand-title"></h2><div class="hand-switch" id="hand-switch"></div></div>
+    <p class="actor-banner" id="actor-banner" role="status"></p>
     <div class="cards" id="hand"></div>
     <div class="pre-toggles" id="pre-toggles" hidden></div>
     <div class="footer"><small id="prompt"></small><div class="footer-actions"><button id="cancel-target" hidden>取消選擇</button><button id="confirm-target" class="primary" hidden>確認目標</button><button id="advance" class="primary"></button><button id="reset">重開</button></div></div>
@@ -1273,9 +1275,9 @@ function guideText() {
   if (aiActive()) {
     const kind=aiPending();
     if (kind) return '電腦（B 隊）'+{growth:'挑選市場升級',swap:'決定換牌',turn:'行動中',response:'決定響應',postHit:'確認命中效果',optional:'決定後續'}[kind]+'⋯ 行動會寫進下方戰報。';
-    return '單人對電腦：你操控 A 隊，B 隊由電腦依同樣規則行動。點角色看招式；先選牌再點當前角色。連動先於主動。';
+    return '單人對電腦：你操控 A 隊，B 隊由電腦依同樣規則行動。依先攻軌一角一角行動：輪到誰，點手牌就替誰出牌。';
   }
-  return '點角色看四招、六屬性與剩餘次數。先選牌再點當前角色或出牌槽。連動先於主動。';
+  return '依先攻軌一角一角行動：輪到誰，點手牌就替誰出牌（連動先於主動），結束後換下一位。點其他角色只看資料。';
 }
 function openDialog(kind,title,content,locked=false) {
   modalKind=kind;
@@ -1311,10 +1313,11 @@ function statusOf(unit) {
 }
 function renderUnit(unit) {
   const actor=game.event?.attacker||getUnit(game,game.order[game.cursor]);
+  const turnActor=game.phase==='turn'&&current(game)===unit;
   const tags=statusOf(unit), isTarget=selecting?.stage!=='line'&&selecting?.legal.includes(unit),
     chosen=selecting?.targets.includes(unit), ready=picked&&actor===unit&&!selecting;
   const shieldHtml=unit.shield>0?iv('shield',unit.shield,'護盾 '+unit.shield+'（精神①初始護盾）','shield-pill'):'';
-  return '<article class="unit '+unit.team.toLowerCase()+(actor===unit&&!['between','finished','growth','roundStart'].includes(game.phase)?' current':'')+(ready?' drop-ready':'')+
+  return '<article class="unit '+unit.team.toLowerCase()+(turnActor?' acting':'')+(actor===unit&&!['between','finished','growth','roundStart'].includes(game.phase)?' current':'')+(ready?' drop-ready':'')+
     '" data-unit="'+unit.id+'" data-line="'+unit.line+'" data-hp="'+unit.hp+'" data-max-hp="'+unit.maxHp+'" data-mp="'+unit.mp+'" data-max-mp="'+unit.maxMp+
     '" data-shield="'+unit.shield+'" data-init="'+unit.initiative+'" data-entry="'+unit.entry+'" data-prep="'+Boolean(unit.prep)+'">'+
     '<button class="face'+(isTarget?' target':'')+(chosen?' chosen':'')+'" data-face="'+unit.id+'" aria-label="'+label(unit)+'，'+unit.hp+'/'+unit.maxHp+' HP，'+unit.mp+'/'+unit.maxMp+' MP'+(unit.shield?'，護盾 '+unit.shield:'')+(isTarget?'，可選目標':'')+'">'+
@@ -1322,9 +1325,10 @@ function renderUnit(unit) {
     '</strong><span class="meters" aria-hidden="true">'+iv('hp',unit.hp,'HP '+unit.hp+'／'+unit.maxHp)+iv('mp',unit.mp,'MP '+unit.mp+'／'+unit.maxMp)+shieldHtml+'</span></button>'+
     '<div class="hpbar" title="HP '+unit.hp+'／'+unit.maxHp+'"><i style="width:'+Math.min(100,100*unit.hp/unit.maxHp)+'%"></i></div>'+
     (tags?'<div class="tags">'+tags+'</div>':'')+
-    '<div class="slots">'+[['主','主動',unit.main],['連','連動',unit.link||unit.extra],['備','準備',unit.prep]].map(([short,name,fill])=>
-      '<button class="'+(fill?'filled':'')+'" data-slot="'+name+'" data-for="'+unit.id+'" title="'+name+(fill?'已使用／留場':'出牌槽')+'" aria-label="'+label(unit)+' '+name+'槽">'+short+'</button>').join('')+
-    '</div></article>';
+    (turnActor?'<div class="now-acting">▶ 輪到他出牌</div><div class="slots">'+[['主','主動',unit.main],['連','連動',unit.link||unit.extra],['備','準備',unit.prep]].map(([short,name,fill])=>
+      '<button class="'+(fill?'filled':'')+'" data-slot="'+name+'" data-for="'+unit.id+'" title="'+name+(fill?'已使用／留場':'出牌槽')+'" aria-label="'+label(unit)+' '+name+'槽">'+short+'</button>').join('')+'</div>':
+      (unit.prep?'<div class="slot-state" title="留場準備（跨輪保留）">'+ico('prep')+'準備留場</div>':''))+
+    '</article>';
 }
 function displayedTeam() {
   if (aiActive()) return handTeam||'A';
@@ -1476,19 +1480,26 @@ function render() {
       (card.growth?'<span class="cstats">'+growthStats(card.growth)+'</span>':'')+'<small class="ctag">'+typeTag(card.type)+'</small><small>'+kinds[card.type]+'</small></button>';
   }).concat(Array.from({length:Math.max(0,5-side.hand.length)},()=>'<span class="missing">空牌位</span>')).join('');
   renderPreToggles();
+  const banner=$('actor-banner');
+  if (phase==='turn'&&actor) {
+    const ai=aiOwns(actor.team);
+    banner.className='actor-banner '+actor.team.toLowerCase();
+    banner.innerHTML='▶ 現在輪到 <b>'+label(actor)+'</b>（先攻 '+actor.initiative+'）'+(ai?' · 電腦操作中':' · 點手牌就是替這名角色出牌（連動→主動），再按「結束順位」換下一位')+
+      '<small>依先攻軌一角一角行動，不用先替全隊排牌；本輪手牌用掉不補，全員行動完才棄牌重抽 5 張。</small>';
+  } else banner.className='actor-banner',banner.innerHTML='';
   const prompt=selecting?(selecting.stage==='line'?'選亮起的相鄰線，再確認。':
     selecting.option.target==='dispatch'?'先選隊友，再選該角色要移往的線。':
     selecting.option.target==='self'?'確認施放。':'選取 '+(selecting.option.limit?'最多 '+selecting.option.limit:'1')+' 名目標，再確認。'):
     picked?'已選 '+cardName(picked)+'，點當前角色或出牌槽。':
     phase==='growth'?'升級優先換手牌。同類前階只在抽棄堆時，升級牌與最右手牌換位。':
     phase==='roundStart'?'於上方選牌進行輪初戰術換牌，或點擊略過進入戰鬥。':
-    phase==='between'?'輪末已結算，可以先核對戰報。':phase==='finished'?'第三條命歸零即結束。':
+    phase==='between'?'本輪所有角色已行動完，剩牌已棄；按「開始下一輪」才重抽每隊 5 張、回 1 MP。':phase==='finished'?'第三條命歸零即結束。':
     phase==='response'?'防守方選擇一次響應或略過。':phase==='postHit'?'攻守雙方確認是否發動命中後個人限次效果。':
-    phase==='optional'?'選擇是否執行招式後續效果。':'兩隊共用各自的五張手牌，輪中不補。';
+    phase==='optional'?'選擇是否執行招式後續效果。':'兩隊共用各自的五張手牌，輪中不補，全員行動完才重抽。';
   $('prompt').innerHTML=prompt+(picked?.growth&&!selecting?' '+iconize(growthDetail(picked.growth)):'');
   $('notice').textContent=notice;
   $('advance').hidden=Boolean(selecting)||!['between','turn'].includes(phase)||Boolean(aiPending());
-  $('advance').textContent=phase==='between'?'開始第 '+(game.round+1)+' 輪':actor?.link||actor?.main?'結束順位':'略過順位';
+  $('advance').textContent=phase==='between'?'開始第 '+(game.round+1)+' 輪（重抽 5 張）':(actor?.link||actor?.main?'結束 ':'略過 ')+(actor?actor.job.name:'')+' 順位';
   $('cancel-target').hidden=!selecting;
   $('confirm-target').hidden=!selecting;
   $('confirm-target').disabled=!canConfirm();
@@ -2141,6 +2152,7 @@ $('hand').onclick=event=>{
   if (selecting||game.phase!=='turn'||current(game).team!==team) return update(noCardReason(card,team));
   picked=picked===card?null:card;
   update(picked?noCardReason(card,team):'');
+  if (picked&&!noCardReason(card,team)) showSkillOptions(current(game),card);
 };
 $('hand').addEventListener('dragstart',event=>{
   const button=event.target.closest('[data-card]');
